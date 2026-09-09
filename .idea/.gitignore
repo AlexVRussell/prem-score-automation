@@ -6,3 +6,8 @@
 # Datasource local storage ignored files
 /dataSources/
 /dataSources.local.xml
+
+# credentials
+.DS_Store.env
+.env
+/src/main/resources/credentials.json

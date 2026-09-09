@@ -141,6 +141,26 @@ public class GoogleSheets {
         );
     }
 
+    public void writeMatches(int startRow, List<List<Object>> matches) {
+        try {
+            ValueRange body = new ValueRange()
+                    .setValues(matches);
+
+            sheets.spreadsheets()
+                    .values()
+                    .update(
+                            spreadSheetId,
+                            "A" + startRow + ":D" + (startRow + matches.size() - 1),
+                            body
+                    )
+                    .setValueInputOption("RAW")
+                    .execute();
+
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     private String normalizeMatchName(String match) {
         return match.replace("&amp;", "&");
     }

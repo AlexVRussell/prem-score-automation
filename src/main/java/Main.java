@@ -31,8 +31,7 @@ public class Main {
         System.out.println("From: " + from);
         System.out.println("To: " + to);
 
-        List<Match> matches =
-                footballApi.getFixtures(from, to);
+        List<Match> matches = footballApi.getFixtures(from, to);
 
         for (Match match : matches) {
 
@@ -55,8 +54,7 @@ public class Main {
             );
         }
 
-        List<Match> results =
-                footballApi.getResults(from, to);
+        List<Match> results = footballApi.getResults(from, to);
 
         System.out.println("RESULTS:");
 
@@ -90,8 +88,7 @@ public class Main {
                             nextTo
             );
 
-            List<Match> nextMatches =
-                    footballApi.getFixtures(nextFrom, nextTo);
+            List<Match> nextMatches = footballApi.getFixtures(nextFrom, nextTo);
 
             nextMatches.sort((a, b) -> a.getRawMatchDate().compareTo(b.getRawMatchDate()));
             
