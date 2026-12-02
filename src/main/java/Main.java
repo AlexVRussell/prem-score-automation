@@ -1,8 +1,13 @@
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class Main {
+
     public static void main(String[] args) {
 
         Config config = new Config();
@@ -11,64 +16,44 @@ public class Main {
 
         LocalDate today = LocalDate.now();
 
-        LocalDate from;
-        LocalDate to;
-
-        if (today.getDayOfWeek() == DayOfWeek.MONDAY) {
-            from = today.minusDays(3);
-            to = today;
-        } else {
-            from = today.minusDays(
-                    today.getDayOfWeek().getValue() - DayOfWeek.FRIDAY.getValue()
-            );
-            to = from.plusDays(3);
-        }
-
-        LocalDate nextFrom = from.plusDays(7);
-        LocalDate nextTo = to.plusDays(7);
+        // Monday -> Sunday containing today
+        LocalDate from = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate to = from.plusDays(6);
 
         System.out.println("Today: " + today);
-        System.out.println("From: " + from);
-        System.out.println("To: " + to);
+        System.out.println("Week: " + from + " -> " + to);
 
-        List<Match> matches = footballApi.getFixtures(from, to);
-
-        for (Match match : matches) {
-
-            String matchName = match.getHomeTeam().getTeamName() + " vs " + match.getAwayTeam().getTeamName();
-
-            System.out.println(
-                    "Match: " +
-                            matchName +
-                            " - Score: " +
-                            match.getScore() +
-                            " - Date: " +
-                            match.getMatchDate()
-            );
-
-            googleSheets.updateOrAddMatch(
-                    matchName,
-                    match.getStatus(),
-                    match.getMatchDate(),
-                    match.getScore()
-            );
-        }
-
-        List<Match> results = footballApi.getResults(from, to);
+        // Fixtures + results for the whole week
+        System.out.println("FIXTURES:");
+        syncMatches(footballApi.getFixtures(from, to), googleSheets);
 
         System.out.println("RESULTS:");
+        syncMatches(footballApi.getResults(from, to), googleSheets);
 
-        for (Match match : results) {
-            String matchName = match.getHomeTeam().getTeamName() + " vs " + match.getAwayTeam().getTeamName();
+        // On Mondays, also pre-load next week's fixtures
+        if (today.getDayOfWeek() == DayOfWeek.MONDAY) {
+            LocalDate nextFrom = from.plusDays(7);
+            LocalDate nextTo = to.plusDays(7);
+
+            System.out.println("NEXT WEEK: " + nextFrom + " -> " + nextTo);
+
+            List<Match> nextMatches = footballApi.getFixtures(nextFrom, nextTo);
+            nextMatches.sort(Comparator.comparing(Match::getRawMatchDate));
+            syncMatches(nextMatches, googleSheets);
+        }
+    }
+
+    private static void syncMatches(List<Match> matches, GoogleSheets googleSheets) {
+        for (Match match : matches) {
+            String matchName = match.getHomeTeam().getTeamName()
+                    + " vs "
+                    + match.getAwayTeam().getTeamName();
 
             System.out.println(
-                    match.getHomeTeam().getTeamName()
-                            + " vs "
-                            + match.getAwayTeam().getTeamName()
-                            + " - "
-                            + match.getScore()
-                            + " - "
-                            + match.getStatus()
+                    "Match: " + matchName
+                            + " - Score: " + match.getScore()
+                            + " - Status: " + match.getStatus()
+                            + " - Date: " + match.getMatchDate()
             );
 
             googleSheets.updateOrAddMatch(
@@ -77,44 +62,6 @@ public class Main {
                     match.getMatchDate(),
                     match.getScore()
             );
-        }
-
-        if (today.getDayOfWeek() == DayOfWeek.MONDAY) {
-
-            System.out.println(
-                    "Next match week: " +
-                            nextFrom +
-                            " -> " +
-                            nextTo
-            );
-
-            List<Match> nextMatches = footballApi.getFixtures(nextFrom, nextTo);
-
-            nextMatches.sort((a, b) -> a.getRawMatchDate().compareTo(b.getRawMatchDate()));
-            
-            for (Match match : nextMatches) {
-
-                String matchName =
-                        match.getHomeTeam().getTeamName() +
-                                " vs " +
-                                match.getAwayTeam().getTeamName();
-
-                System.out.println(
-                        "Adding next week: " +
-                                matchName +
-                                " - Score: " +
-                                match.getScore() +
-                                " - Date: " +
-                                match.getMatchDate()
-                );
-
-                googleSheets.updateOrAddMatch(
-                        matchName,
-                        match.getStatus(),
-                        match.getMatchDate(),
-                        match.getScore()
-                );
-            }
         }
     }
 }
