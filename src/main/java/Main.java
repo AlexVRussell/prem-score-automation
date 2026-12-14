@@ -27,8 +27,9 @@ public class Main {
         System.out.println("FIXTURES:");
         syncMatches(footballApi.getFixtures(from, to), googleSheets);
 
+        // Results look back a rolling 7 days, so a Monday run still picks up the weekend just gone
         System.out.println("RESULTS:");
-        syncMatches(footballApi.getResults(from, to), googleSheets);
+        syncMatches(footballApi.getResults(today.minusDays(7), today), googleSheets);
 
         // On Mondays, also pre-load next week's fixtures
         if (today.getDayOfWeek() == DayOfWeek.MONDAY) {
